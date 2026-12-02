@@ -23,6 +23,12 @@ func NewAuthServer(port string, db *sql.DB) *AuthServer {
 
 	mux.HandleFunc("GET /api/v1/auth", authHandler.GetAllAuthUsersHandler)
 	mux.HandleFunc("GET /api/v1/auth/{id}", authHandler.GetByIdAuthUsersHandler)
+	/// Updated By : alfarizi.indonesia@gmail.com
+	/// Updated Date : 02.12.2026
+	/// Updated Desc : Add POST, PUT, and DELETE endpoints for auth_users CRUD operations
+	mux.HandleFunc("POST /api/v1/auth", authHandler.InsertAuthUsersHandler)
+	mux.HandleFunc("PUT /api/v1/auth/{id}", authHandler.UpdateByIdAuthUsersHandler)
+	mux.HandleFunc("DELETE /api/v1/auth/{id}", authHandler.DeleteByIdAuthUsersHandler)
 
 	return &AuthServer{
 		Port:   port,

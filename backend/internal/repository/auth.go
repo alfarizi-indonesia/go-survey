@@ -3,6 +3,7 @@ package repository
 import (
 	"database/sql"
 	"fmt"
+	"time"
 
 	"survei-bi/internal/model"
 )
@@ -15,6 +16,9 @@ func NewAuthRepository(db *sql.DB) *AuthRepository {
 	return &AuthRepository{db: db}
 }
 
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 02.12.2026
+/// Updated Desc : Include soft-delete columns (deleted_at, deleted_by, is_deleted) in GetByIdAuthUsers query
 func (r *AuthRepository) GetByIdAuthUsers(id string) (model.AuthUser, error) {
 	var user model.AuthUser
 
@@ -26,9 +30,13 @@ func (r *AuthRepository) GetByIdAuthUsers(id string) (model.AuthUser, error) {
 		COALESCE(created_at, ''), 
 		COALESCE(created_by, ''), 
 		COALESCE(updated_at, ''), 
-		COALESCE(updated_by, '') 
+		COALESCE(updated_by, ''), 
+		COALESCE(deleted_at, ''), 
+		COALESCE(deleted_by, ''), 
+		COALESCE(is_deleted, 0) 
 	FROM auth_users 
-	WHERE user_id = $1`
+	WHERE user_id = $1
+	AND COALESCE(is_deleted, 0) = 0`
 
 	err := r.db.QueryRow(query, id).Scan(
 		&user.UserID,
@@ -39,6 +47,9 @@ func (r *AuthRepository) GetByIdAuthUsers(id string) (model.AuthUser, error) {
 		&user.CreatedBy,
 		&user.UpdatedAt,
 		&user.UpdatedBy,
+		&user.DeletedAt,
+		&user.DeletedBy,
+		&user.IsDeleted,
 	)
 	if err != nil {
 		return model.AuthUser{}, fmt.Errorf("ERROR GetByIdAuthUsers | id: %q | err: %v\n", id, err)
@@ -49,6 +60,9 @@ func (r *AuthRepository) GetByIdAuthUsers(id string) (model.AuthUser, error) {
 	return user, nil
 }
 
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 02.12.2026
+/// Updated Desc : Include soft-delete columns (deleted_at, deleted_by, is_deleted) in GetAllAuthUsers query
 func (r *AuthRepository) GetAllAuthUsers() ([]model.AuthUser, error) {
 	query := `SELECT 
 		user_id, 
@@ -58,8 +72,12 @@ func (r *AuthRepository) GetAllAuthUsers() ([]model.AuthUser, error) {
 		COALESCE(created_at, ''), 
 		COALESCE(created_by, ''), 
 		COALESCE(updated_at, ''), 
-		COALESCE(updated_by, '') 
-	FROM auth_users`
+		COALESCE(updated_by, ''), 
+		COALESCE(deleted_at, ''), 
+		COALESCE(deleted_by, ''), 
+		COALESCE(is_deleted, 0) 
+	FROM auth_users
+	WHERE COALESCE(is_deleted, 0) = 0`
 
 	rows, err := r.db.Query(query)
 	if err != nil {
@@ -79,6 +97,9 @@ func (r *AuthRepository) GetAllAuthUsers() ([]model.AuthUser, error) {
 			&user.CreatedBy,
 			&user.UpdatedAt,
 			&user.UpdatedBy,
+			&user.DeletedAt,
+			&user.DeletedBy,
+			&user.IsDeleted,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("ERROR GetAllAuthUsers | scan err: %w", err)
@@ -93,4 +114,169 @@ func (r *AuthRepository) GetAllAuthUsers() ([]model.AuthUser, error) {
 	fmt.Printf("INFO GetAllAuthUsers | found %d user(s)\n", len(users))
 
 	return users, nil
+}
+
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 02.12.2026
+/// Updated Desc : Add InsertAuthUsers method to insert AuthUser into auth_users table
+func (r *AuthRepository) InsertAuthUsers(user model.AuthUser) (model.AuthUser, error) {
+	if user.UserID == 0 {
+		err := r.db.QueryRow("SELECT COALESCE(MAX(user_id), 0) + 1 FROM auth_users").Scan(&user.UserID)
+		if err != nil {
+			return model.AuthUser{}, fmt.Errorf("ERROR InsertAuthUsers | next id err: %w", err)
+		}
+	}
+
+	now := time.Now().UTC().Format("2006-01-02 15:04:05")
+	if user.CreatedAt == "" {
+		user.CreatedAt = now
+	}
+	if user.UpdatedAt == "" {
+		user.UpdatedAt = now
+	}
+	user.IsDeleted = 0
+
+	query := `INSERT INTO auth_users (
+		user_id,
+		user_name,
+		full_name,
+		email,
+		created_at,
+		created_by,
+		updated_at,
+		updated_by,
+		deleted_at,
+		deleted_by,
+		is_deleted
+	) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`
+
+	_, err := r.db.Exec(
+		query,
+		user.UserID,
+		user.UserName,
+		user.FullName,
+		user.Email,
+		user.CreatedAt,
+		user.CreatedBy,
+		user.UpdatedAt,
+		user.UpdatedBy,
+		user.DeletedAt,
+		user.DeletedBy,
+		user.IsDeleted,
+	)
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR InsertAuthUsers | user_id: %d | err: %w", user.UserID, err)
+	}
+
+	fmt.Printf("INFO InsertAuthUsers | inserted user: %+v\n", user)
+
+	return user, nil
+}
+
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 02.12.2026
+/// Updated Desc : Add UpdateByIdAuthUsers method to update AuthUser by id in auth_users table
+func (r *AuthRepository) UpdateByIdAuthUsers(id string, user model.AuthUser) (model.AuthUser, error) {
+	now := time.Now().UTC().Format("2006-01-02 15:04:05")
+	if user.UpdatedAt == "" {
+		user.UpdatedAt = now
+	}
+
+	query := `UPDATE auth_users
+	SET user_name = $1,
+		full_name = $2,
+		email = $3,
+		updated_at = $4,
+		updated_by = $5
+	WHERE user_id = $6 AND COALESCE(is_deleted, 0) = 0`
+
+	result, err := r.db.Exec(
+		query,
+		user.UserName,
+		user.FullName,
+		user.Email,
+		user.UpdatedAt,
+		user.UpdatedBy,
+		id,
+	)
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR UpdateByIdAuthUsers | id: %q | err: %w", id, err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR UpdateByIdAuthUsers | id: %q | rowsAffected err: %w", id, err)
+	}
+	if rowsAffected == 0 {
+		return model.AuthUser{}, fmt.Errorf("ERROR UpdateByIdAuthUsers | id: %q | err: %w", id, sql.ErrNoRows)
+	}
+
+	updatedUser, err := r.GetByIdAuthUsers(id)
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR UpdateByIdAuthUsers | id: %q | fetch err: %w", id, err)
+	}
+
+	fmt.Printf("INFO UpdateByIdAuthUsers | id: %q | updated user: %+v\n", id, updatedUser)
+
+	return updatedUser, nil
+}
+
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 02.12.2026
+/// Updated Desc : Add DeleteByIdAuthUsers method to soft-delete AuthUser by id in auth_users table
+func (r *AuthRepository) DeleteByIdAuthUsers(id string, user model.AuthUser) (model.AuthUser, error) {
+	now := time.Now().UTC().Format("2006-01-02 15:04:05")
+	updatedAt := user.UpdatedAt
+	if updatedAt == "" {
+		updatedAt = now
+	}
+	deletedAt := user.DeletedAt
+	if deletedAt == "" {
+		deletedAt = updatedAt
+	}
+	updatedBy := user.UpdatedBy
+	if updatedBy == "" {
+		updatedBy = user.DeletedBy
+	}
+	deletedBy := user.DeletedBy
+	if deletedBy == "" {
+		deletedBy = updatedBy
+	}
+
+	query := `UPDATE auth_users
+	SET updated_at = $1,
+		updated_by = $2,
+		deleted_at = $3,
+		deleted_by = $4,
+		is_deleted = 1
+	WHERE user_id = $5 AND COALESCE(is_deleted, 0) = 0`
+
+	result, err := r.db.Exec(
+		query,
+		updatedAt,
+		updatedBy,
+		deletedAt,
+		deletedBy,
+		id,
+	)
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR DeleteByIdAuthUsers | id: %q | err: %w", id, err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR DeleteByIdAuthUsers | id: %q | rowsAffected err: %w", id, err)
+	}
+	if rowsAffected == 0 {
+		return model.AuthUser{}, fmt.Errorf("ERROR DeleteByIdAuthUsers | id: %q | err: %w", id, sql.ErrNoRows)
+	}
+
+	deletedUser, err := r.GetByIdAuthUsers(id)
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR DeleteByIdAuthUsers | id: %q | fetch err: %w", id, err)
+	}
+
+	fmt.Printf("INFO DeleteByIdAuthUsers | id: %q | soft-deleted user: %+v\n", id, deletedUser)
+
+	return deletedUser, nil
 }
