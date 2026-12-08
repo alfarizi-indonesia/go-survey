@@ -1,13 +1,16 @@
 package main
 
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 08.12.2026
+/// Updated Desc : Update internal package import paths from survei-bi to go-survey
 import (
 	"fmt"
+	"go-survey/internal/config"
+	configDB "go-survey/internal/config/database"
 	"io"
 	"log"
 	"os"
 	"path/filepath"
-	"survei-bi/internal/config"
-	configDB "survei-bi/internal/config/database"
 )
 
 func setupLogger() (*os.File, error) {

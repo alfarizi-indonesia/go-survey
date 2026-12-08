@@ -1,7 +1,7 @@
 {
     "database": {
         "driver": "sqlite",
-        "file": "survei-bi.db",
+        "file": "survey-oltp.db",
         "connection_string": "file:${path}?cache=shared&mode=rwc&_journal_mode=WAL&_busy_timeout=5000"
     }
 }

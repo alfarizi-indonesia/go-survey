@@ -1,5 +1,8 @@
 package config
 
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 08.12.2026
+/// Updated Desc : Update internal package import path from survei-bi to go-survey
 import (
 	"database/sql"
 	"encoding/json"
@@ -7,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"survei-bi/internal/server"
+	"go-survey/internal/server"
 )
 
 func InitServer(db *sql.DB) error {

@@ -1,4 +1,7 @@
-module survei-bi
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 08.12.2026
+/// Updated Desc : Update Go module name from survei-bi to go-survey
+module go-survey
 
 go 1.27.3
 

@@ -1,12 +1,15 @@
 package server
 
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 08.12.2026
+/// Updated Desc : Update internal package import paths from survei-bi to go-survey
 import (
 	"database/sql"
 	"net/http"
 
-	"survei-bi/internal/handler"
-	"survei-bi/internal/repository"
-	"survei-bi/internal/service"
+	"go-survey/internal/handler"
+	"go-survey/internal/repository"
+	"go-survey/internal/service"
 )
 
 type AuthServer struct {

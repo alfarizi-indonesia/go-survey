@@ -1,11 +1,14 @@
 package repository
 
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 08.12.2026
+/// Updated Desc : Update internal package import path from survei-bi to go-survey
 import (
 	"database/sql"
 	"fmt"
 	"time"
 
-	"survei-bi/internal/model"
+	"go-survey/internal/model"
 )
 
 type AuthRepository struct {
