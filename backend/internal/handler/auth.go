@@ -1,5 +1,8 @@
 package handler
 
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 08.12.2026
+/// Updated Desc : Update internal package import paths from survei-bi to go-survey
 import (
 	"database/sql"
 	"encoding/json"
@@ -7,8 +10,8 @@ import (
 	"io"
 	"net/http"
 
-	"survei-bi/internal/model"
-	"survei-bi/internal/service"
+	"go-survey/internal/model"
+	"go-survey/internal/service"
 )
 
 type AuthHandler struct {

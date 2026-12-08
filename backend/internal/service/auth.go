@@ -1,8 +1,11 @@
 package service
 
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 08.12.2026
+/// Updated Desc : Update internal package import paths from survei-bi to go-survey
 import (
-	"survei-bi/internal/model"
-	"survei-bi/internal/repository"
+	"go-survey/internal/model"
+	"go-survey/internal/repository"
 )
 
 type AuthService struct {

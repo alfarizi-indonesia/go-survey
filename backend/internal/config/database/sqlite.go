@@ -1,5 +1,8 @@
 package config_database
 
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 08.12.2026
+/// Updated Desc : Update internal package import path from survei-bi to go-survey
 import (
 	"context"
 	"database/sql"
@@ -11,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	config "survei-bi/internal/config"
+	config "go-survey/internal/config"
 
 	_ "modernc.org/sqlite"
 )
