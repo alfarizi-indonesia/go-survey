@@ -1,1 +1,3 @@
 document/
+database/*.db-shm
+database/*.db-wal
