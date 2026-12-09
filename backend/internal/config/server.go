@@ -17,11 +17,10 @@ func InitServer(db *sql.DB) error {
 	appDir := GetAppDirectory()
 	configPath := filepath.Join(appDir, "config", "server.json")
 
-	err := StartServer(configPath, db)
-
-	fmt.Printf("Successfully start server\n")
-
-	return err
+	/// Updated By : alfarizi.indonesia@gmail.com
+	/// Updated Date : 09.12.2026
+	/// Updated Desc : Return error cleanly from InitServer without falsely printing success on bind failure
+	return StartServer(configPath, db)
 }
 
 type ConfigServer struct {
@@ -42,7 +41,11 @@ func StartServer(configPath string, db *sql.DB) error {
 		return fmt.Errorf("ERROR Unsuccessfully parsed (json) config file: %w\n", err)
 	}
 
-	svr := server.NewAuthServer(config.Development.Port, db)
+	/// Updated By : alfarizi.indonesia@gmail.com
+	/// Updated Date : 09.12.2026
+	/// Updated Desc : Use unified AppServer to expose all /api/v1 resource endpoints and log listening port
+	fmt.Printf("INFO Starting unified API server on :%s\n", config.Development.Port)
+	svr := server.NewAppServer(config.Development.Port, db)
 	err = svr.Start()
 	if err != nil {
 		return fmt.Errorf("ERROR Unsuccessfully started server: %w", err)

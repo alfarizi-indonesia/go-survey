@@ -49,5 +49,10 @@ func main() {
 	fmt.Printf("INFO Successfully initialized database\n")
 	defer db.Close()
 
-	config.InitServer(db)
+	/// Updated By : alfarizi.indonesia@gmail.com
+	/// Updated Date : 09.12.2026
+	/// Updated Desc : Handle error returned by config.InitServer instead of ignoring startup failures
+	if err := config.InitServer(db); err != nil {
+		log.Fatalf("ERROR Unsuccessfully started server: %v\n", err)
+	}
 }
