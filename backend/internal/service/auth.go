@@ -16,19 +16,28 @@ func NewAuthService(repo *repository.AuthRepository) *AuthService {
 	return &AuthService{repo: repo}
 }
 
-func (s *AuthService) GetByIdAuthUsers(id string) (model.AuthUser, error) {
-	return s.repo.GetByIdAuthUsers(id)
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 09.12.2026
+/// Updated Desc : Rename GetByIdAuthUsers to ViewByIdAuthUsers
+func (s *AuthService) ViewByIdAuthUsers(id string) (model.AuthUser, error) {
+	return s.repo.ViewByIdAuthUsers(id)
 }
 
-func (s *AuthService) GetAllAuthUsers() ([]model.AuthUser, error) {
-	return s.repo.GetAllAuthUsers()
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 09.12.2026
+/// Updated Desc : Rename GetAllAuthUsers to ViewAllAuthUsers
+func (s *AuthService) ViewAllAuthUsers() ([]model.AuthUser, error) {
+	return s.repo.ViewAllAuthUsers()
 }
 
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 02.12.2026
 /// Updated Desc : Add InsertAuthUsers service method
-func (s *AuthService) InsertAuthUsers(user model.AuthUser) (model.AuthUser, error) {
-	return s.repo.InsertAuthUsers(user)
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 09.12.2026
+/// Updated Desc : Rename InsertAuthUsers to CreateAuthUsers
+func (s *AuthService) CreateAuthUsers(user model.AuthUser) (model.AuthUser, error) {
+	return s.repo.CreateAuthUsers(user)
 }
 
 /// Updated By : alfarizi.indonesia@gmail.com
@@ -43,4 +52,11 @@ func (s *AuthService) UpdateByIdAuthUsers(id string, user model.AuthUser) (model
 /// Updated Desc : Add DeleteByIdAuthUsers service method
 func (s *AuthService) DeleteByIdAuthUsers(id string, user model.AuthUser) (model.AuthUser, error) {
 	return s.repo.DeleteByIdAuthUsers(id, user)
+}
+
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 09.12.2026
+/// Updated Desc : Add AmendByIdAuthUsers service method
+func (s *AuthService) AmendByIdAuthUsers(id string, user model.AuthUser) (model.AuthUser, error) {
+	return s.repo.AmendByIdAuthUsers(id, user)
 }
