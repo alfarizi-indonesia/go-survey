@@ -24,14 +24,18 @@ func NewAuthServer(port string, db *sql.DB) *AuthServer {
 	authService := service.NewAuthService(authRepo)
 	authHandler := handler.NewAuthHandler(authService)
 
-	mux.HandleFunc("GET /api/v1/auth", authHandler.GetAllAuthUsersHandler)
-	mux.HandleFunc("GET /api/v1/auth/{id}", authHandler.GetByIdAuthUsersHandler)
+	mux.HandleFunc("GET /api/v1/auth", authHandler.ViewAllAuthUsersHandler)
+	mux.HandleFunc("GET /api/v1/auth/{id}", authHandler.ViewByIdAuthUsersHandler)
 	/// Updated By : alfarizi.indonesia@gmail.com
 	/// Updated Date : 02.12.2026
 	/// Updated Desc : Add POST, PUT, and DELETE endpoints for auth_users CRUD operations
-	mux.HandleFunc("POST /api/v1/auth", authHandler.InsertAuthUsersHandler)
+	/// Updated By : alfarizi.indonesia@gmail.com
+	/// Updated Date : 09.12.2026
+	/// Updated Desc : Update handler names (View/Create) and register PATCH endpoint for AmendByIdAuthUsersHandler
+	mux.HandleFunc("POST /api/v1/auth", authHandler.CreateAuthUsersHandler)
 	mux.HandleFunc("PUT /api/v1/auth/{id}", authHandler.UpdateByIdAuthUsersHandler)
 	mux.HandleFunc("DELETE /api/v1/auth/{id}", authHandler.DeleteByIdAuthUsersHandler)
+	mux.HandleFunc("PATCH /api/v1/auth/{id}", authHandler.AmendByIdAuthUsersHandler)
 
 	return &AuthServer{
 		Port:   port,
