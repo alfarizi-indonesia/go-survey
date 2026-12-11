@@ -1,0 +1,7 @@
+{
+    "database": {
+        "driver": "sqlite",
+        "file": "survey-olap.db",
+        "connection_string": "file:${path}?cache=shared&mode=rwc&_journal_mode=WAL&_busy_timeout=5000"
+    }
+}
