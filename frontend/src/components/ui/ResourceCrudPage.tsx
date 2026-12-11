@@ -7,6 +7,9 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Support dynamic select options, disabled predicates, alwaysSelect, and dependent resetFields in ResourceCrudPage
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Add step prop for decimal inputs, backendHostLabel prop, and readOnly mode hiding Create/Edit/Amend/Delete controls
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Pencil, Plus, RefreshCw, Trash2, Wrench, X } from 'lucide-react';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
@@ -36,33 +39,38 @@ export interface FormFieldConfig {
   disabled?: boolean | ((values: Record<string, string | boolean>) => boolean);
   alwaysSelect?: boolean;
   resetFields?: string[];
+  step?: string;
 }
 
-export interface ResourceCrudPageProps<TModel, TPayload> {
+export interface ResourceCrudPageProps<TModel, TPayload = unknown> {
   title: string;
   description: string;
   endpointLabel: string;
+  backendHostLabel?: string;
+  readOnly?: boolean;
   getId: (row: TModel) => number | string;
   columns: TableColumn<TModel>[];
-  fields: FormFieldConfig[];
-  toFormValues: (row?: TModel) => Record<string, string | boolean>;
-  fromFormValues: (values: Record<string, string | boolean>, mode: 'create' | 'update' | 'amend') => TPayload;
+  fields?: FormFieldConfig[];
+  toFormValues?: (row?: TModel) => Record<string, string | boolean>;
+  fromFormValues?: (values: Record<string, string | boolean>, mode: 'create' | 'update' | 'amend') => TPayload;
   listQuery: UseQueryResult<TModel[], Error>;
-  createMutation: UseMutationResult<TModel, Error, TPayload>;
-  updateMutation: UseMutationResult<TModel, Error, { id: number | string; payload: TPayload }>;
-  amendMutation: UseMutationResult<TModel, Error, { id: number | string; payload: TPayload }>;
-  deleteMutation: UseMutationResult<TModel, Error, { id: number | string; payload?: SoftDeletePayload }>;
+  createMutation?: UseMutationResult<TModel, Error, TPayload>;
+  updateMutation?: UseMutationResult<TModel, Error, { id: number | string; payload: TPayload }>;
+  amendMutation?: UseMutationResult<TModel, Error, { id: number | string; payload: TPayload }>;
+  deleteMutation?: UseMutationResult<TModel, Error, { id: number | string; payload?: SoftDeletePayload }>;
 }
 
 type ModalMode = 'create' | 'update' | 'amend' | null;
 
-export function ResourceCrudPage<TModel, TPayload>({
+export function ResourceCrudPage<TModel, TPayload = unknown>({
   title,
   description,
   endpointLabel,
+  backendHostLabel = 'localhost:8080',
+  readOnly = false,
   getId,
   columns,
-  fields,
+  fields = [],
   toFormValues,
   fromFormValues,
   listQuery,
@@ -87,6 +95,7 @@ export function ResourceCrudPage<TModel, TPayload>({
   }, [rows, search]);
 
   const openModal = (mode: Exclude<ModalMode, null>, row?: TModel) => {
+    if (readOnly || !toFormValues) return;
     setFormError(null);
     setModalMode(mode);
     setSelectedRow(row);
@@ -99,21 +108,22 @@ export function ResourceCrudPage<TModel, TPayload>({
     setFormError(null);
   };
 
-  const isSubmitting =
-    createMutation.isPending || updateMutation.isPending || amendMutation.isPending;
+  const isSubmitting = Boolean(
+    createMutation?.isPending || updateMutation?.isPending || amendMutation?.isPending,
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!modalMode) return;
+    if (readOnly || !modalMode || !fromFormValues) return;
     setFormError(null);
 
     try {
       const payload = fromFormValues(formValues, modalMode);
-      if (modalMode === 'create') {
+      if (modalMode === 'create' && createMutation) {
         await createMutation.mutateAsync(payload);
-      } else if (modalMode === 'update' && selectedRow) {
+      } else if (modalMode === 'update' && selectedRow && updateMutation) {
         await updateMutation.mutateAsync({ id: getId(selectedRow), payload });
-      } else if (modalMode === 'amend' && selectedRow) {
+      } else if (modalMode === 'amend' && selectedRow && amendMutation) {
         await amendMutation.mutateAsync({ id: getId(selectedRow), payload });
       }
       closeModal();
@@ -123,7 +133,7 @@ export function ResourceCrudPage<TModel, TPayload>({
   };
 
   const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (readOnly || !deleteTarget || !deleteMutation) return;
     try {
       await deleteMutation.mutateAsync({
         id: getId(deleteTarget),
@@ -155,17 +165,19 @@ export function ResourceCrudPage<TModel, TPayload>({
             <RefreshCw size={15} />
             Refresh
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => openModal('create')}>
-            <Plus size={15} />
-            Create
-          </button>
+          {!readOnly && (
+            <button type="button" className="btn btn-primary" onClick={() => openModal('create')}>
+              <Plus size={15} />
+              Create
+            </button>
+          )}
         </div>
       </div>
 
       {listQuery.isError && (
         <div className="alert alert-error">
           <strong>Failed to load data:</strong> {listQuery.error.message}. Ensure the Go backend is
-          running on <code>localhost:8080</code> and exposes <code>{endpointLabel}</code>.
+          running on <code>{backendHostLabel}</code> and exposes <code>{endpointLabel}</code>.
         </div>
       )}
 
@@ -195,7 +207,7 @@ export function ResourceCrudPage<TModel, TPayload>({
                   {columns.map((col) => (
                     <th key={col.key}>{col.header}</th>
                   ))}
-                  <th>Actions</th>
+                  {!readOnly && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -204,37 +216,39 @@ export function ResourceCrudPage<TModel, TPayload>({
                     {columns.map((col) => (
                       <td key={col.key}>{col.render(row)}</td>
                     ))}
-                    <td>
-                      <div className="actions-cell">
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          title="Update (PUT)"
-                          onClick={() => openModal('update', row)}
-                        >
-                          <Pencil size={13} />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          title="Amend (PATCH)"
-                          onClick={() => openModal('amend', row)}
-                        >
-                          <Wrench size={13} />
-                          Amend
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          title="Soft-Delete (DELETE)"
-                          onClick={() => setDeleteTarget(row)}
-                        >
-                          <Trash2 size={13} />
-                          Delete
-                        </button>
-                      </div>
-                    </td>
+                    {!readOnly && (
+                      <td>
+                        <div className="actions-cell">
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            title="Update (PUT)"
+                            onClick={() => openModal('update', row)}
+                          >
+                            <Pencil size={13} />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            title="Amend (PATCH)"
+                            onClick={() => openModal('amend', row)}
+                          >
+                            <Wrench size={13} />
+                            Amend
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            title="Soft-Delete (DELETE)"
+                            onClick={() => setDeleteTarget(row)}
+                          >
+                            <Trash2 size={13} />
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -243,7 +257,7 @@ export function ResourceCrudPage<TModel, TPayload>({
         </div>
       </div>
 
-      {modalMode && (
+      {!readOnly && modalMode && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal">
             <div className="modal-header">
@@ -342,6 +356,7 @@ export function ResourceCrudPage<TModel, TPayload>({
                         <input
                           id={`field-${field.name}`}
                           type={field.type === 'select' ? 'number' : field.type}
+                          step={field.step}
                           disabled={isDisabled}
                           required={field.required && !isDisabled && modalMode !== 'amend'}
                           placeholder={field.placeholder}
@@ -366,7 +381,7 @@ export function ResourceCrudPage<TModel, TPayload>({
         </div>
       )}
 
-      {deleteTarget && (
+      {!readOnly && deleteTarget && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal" style={{ width: 420 }}>
             <div className="modal-header">
@@ -397,9 +412,9 @@ export function ResourceCrudPage<TModel, TPayload>({
                 type="button"
                 className="btn btn-danger"
                 onClick={handleConfirmDelete}
-                disabled={deleteMutation.isPending}
+                disabled={Boolean(deleteMutation?.isPending)}
               >
-                {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+                {deleteMutation?.isPending ? 'Deleting...' : 'Delete'}
               </button>
             </div>
           </div>
