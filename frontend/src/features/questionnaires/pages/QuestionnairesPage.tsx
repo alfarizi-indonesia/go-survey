@@ -1,6 +1,12 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create questionnaires management page using ResourceCrudPage
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Replace commodity/expense checkboxes with Questionnaire Type dropdown (Commodity Questions / Expense Questions)
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Update dropdown label to Type, default option to - Select Type -, and option labels to Commodity and Expense
 import { ResourceCrudPage } from '@/components/ui/ResourceCrudPage';
 import { questionnairesHooks } from '../hooks/useQuestionnaires';
 import type { Questionnaire, QuestionnairePayload } from '../types/questionnaires.types';
@@ -34,20 +40,28 @@ export function QuestionnairesPage() {
       fields={[
         { name: 'subject', label: 'Subject', type: 'text', required: true },
         { name: 'description', label: 'Description', type: 'textarea' },
-        { name: 'is_commodity', label: 'Includes Commodity Questions', type: 'checkbox' },
-        { name: 'is_expense', label: 'Includes Expense Questions', type: 'checkbox' },
+        {
+          name: 'questionnaire_type',
+          label: 'Type',
+          type: 'select',
+          placeholder: '- Select Type -',
+          options: [
+            { value: 'commodity', label: 'Commodity' },
+            { value: 'expense', label: 'Expense' },
+          ],
+        },
       ]}
       toFormValues={(row) => ({
         subject: row?.subject ?? '',
         description: row?.description ?? '',
-        is_commodity: row?.is_commodity === 1,
-        is_expense: row?.is_expense === 1,
+        questionnaire_type:
+          row?.is_commodity === 1 ? 'commodity' : row?.is_expense === 1 ? 'expense' : '',
       })}
       fromFormValues={(values, mode) => ({
         subject: String(values.subject ?? ''),
         description: String(values.description ?? ''),
-        is_commodity: values.is_commodity ? 1 : 0,
-        is_expense: values.is_expense ? 1 : 0,
+        is_commodity: values.questionnaire_type === 'commodity' ? 1 : 0,
+        is_expense: values.questionnaire_type === 'expense' ? 1 : 0,
         ...(mode === 'create' ? { created_by: 'web-admin' } : { updated_by: 'web-admin' }),
       })}
       listQuery={questionnairesHooks.useList()}

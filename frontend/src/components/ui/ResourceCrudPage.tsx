@@ -1,6 +1,12 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create reusable ResourceCrudPage component with search, table, modal CRUD/amend form, and soft-delete confirmation
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Add select field type with dropdown options and numeric input fallback for reference IDs
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Support dynamic select options, disabled predicates, alwaysSelect, and dependent resetFields in ResourceCrudPage
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Pencil, Plus, RefreshCw, Trash2, Wrench, X } from 'lucide-react';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
@@ -12,7 +18,12 @@ export interface TableColumn<T> {
   render: (row: T) => ReactNode;
 }
 
-export type FieldType = 'text' | 'email' | 'number' | 'date' | 'textarea' | 'checkbox';
+export type FieldType = 'text' | 'email' | 'number' | 'date' | 'textarea' | 'checkbox' | 'select';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
 
 export interface FormFieldConfig {
   name: string;
@@ -21,6 +32,10 @@ export interface FormFieldConfig {
   required?: boolean;
   nullableNumber?: boolean;
   placeholder?: string;
+  options?: SelectOption[] | ((values: Record<string, string | boolean>) => SelectOption[]);
+  disabled?: boolean | ((values: Record<string, string | boolean>) => boolean);
+  alwaysSelect?: boolean;
+  resetFields?: string[];
 }
 
 export interface ResourceCrudPageProps<TModel, TPayload> {
@@ -249,21 +264,48 @@ export function ResourceCrudPage<TModel, TPayload>({
 
                 {fields.map((field) => {
                   const val = formValues[field.name];
+                  const isDisabled =
+                    typeof field.disabled === 'function'
+                      ? field.disabled(formValues)
+                      : Boolean(field.disabled);
+                  const resolvedOptions =
+                    typeof field.options === 'function'
+                      ? field.options(formValues)
+                      : field.options;
+
+                  const handleChangeValue = (nextVal: string | boolean) => {
+                    setFormValues((prev) => {
+                      const updated: Record<string, string | boolean> = {
+                        ...prev,
+                        [field.name]: nextVal,
+                      };
+                      if (field.resetFields) {
+                        for (const dep of field.resetFields) {
+                          updated[dep] = '';
+                        }
+                      }
+                      return updated;
+                    });
+                  };
+
                   if (field.type === 'checkbox') {
                     return (
                       <div key={field.name} className="form-field form-field-checkbox">
                         <input
                           id={`field-${field.name}`}
                           type="checkbox"
+                          disabled={isDisabled}
                           checked={Boolean(val)}
-                          onChange={(e) =>
-                            setFormValues((prev) => ({ ...prev, [field.name]: e.target.checked }))
-                          }
+                          onChange={(e) => handleChangeValue(e.target.checked)}
                         />
                         <label htmlFor={`field-${field.name}`}>{field.label}</label>
                       </div>
                     );
                   }
+
+                  const renderSelect =
+                    field.type === 'select' &&
+                    (field.alwaysSelect || isDisabled || (resolvedOptions && resolvedOptions.length > 0));
 
                   return (
                     <div key={field.name} className="form-field">
@@ -271,27 +313,40 @@ export function ResourceCrudPage<TModel, TPayload>({
                         {field.label}
                         {field.required ? ' *' : ''}
                       </label>
-                      {field.type === 'textarea' ? (
+                      {renderSelect ? (
+                        <select
+                          id={`field-${field.name}`}
+                          disabled={isDisabled}
+                          required={field.required && !isDisabled && modalMode !== 'amend'}
+                          value={typeof val === 'string' ? val : ''}
+                          onChange={(e) => handleChangeValue(e.target.value)}
+                        >
+                          <option value="">{field.placeholder || '-- Select --'}</option>
+                          {(resolvedOptions ?? []).map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : field.type === 'textarea' ? (
                         <textarea
                           id={`field-${field.name}`}
                           rows={3}
-                          required={field.required && modalMode !== 'amend'}
+                          disabled={isDisabled}
+                          required={field.required && !isDisabled && modalMode !== 'amend'}
                           placeholder={field.placeholder}
                           value={typeof val === 'string' ? val : ''}
-                          onChange={(e) =>
-                            setFormValues((prev) => ({ ...prev, [field.name]: e.target.value }))
-                          }
+                          onChange={(e) => handleChangeValue(e.target.value)}
                         />
                       ) : (
                         <input
                           id={`field-${field.name}`}
-                          type={field.type}
-                          required={field.required && modalMode !== 'amend'}
+                          type={field.type === 'select' ? 'number' : field.type}
+                          disabled={isDisabled}
+                          required={field.required && !isDisabled && modalMode !== 'amend'}
                           placeholder={field.placeholder}
                           value={typeof val === 'string' ? val : ''}
-                          onChange={(e) =>
-                            setFormValues((prev) => ({ ...prev, [field.name]: e.target.value }))
-                          }
+                          onChange={(e) => handleChangeValue(e.target.value)}
                         />
                       )}
                     </div>
