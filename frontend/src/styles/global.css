@@ -5,6 +5,9 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Add select dropdown form styling matching text and number inputs
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Add disabled styling for select, input, and textarea form controls
 */
 :root {
   --bg: #f8fafc;
@@ -429,6 +432,14 @@ table.data-table tbody tr:hover {
   font-size: 0.875rem;
   font-family: inherit;
   background: var(--surface);
+}
+
+.form-field select:disabled,
+.form-field input:disabled,
+.form-field textarea:disabled {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .form-field-checkbox {

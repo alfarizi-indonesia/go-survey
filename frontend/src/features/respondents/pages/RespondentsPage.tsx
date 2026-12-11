@@ -4,6 +4,12 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Update RespondentsPage to use education_id and income_id linked to ref_educations and ref_incomes
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Replace Gender text input with Gender dropdown (Male, Female) in RespondentsPage
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Standardize labels and default select placeholders for Gender, Education, Income, and Region dropdowns
 import { useMemo } from 'react';
 import { ResourceCrudPage } from '@/components/ui/ResourceCrudPage';
 import { educationsHooks } from '@/features/educations/hooks/useEducations';
@@ -110,29 +116,42 @@ export function RespondentsPage() {
       fields={[
         { name: 'name', label: 'Full Name', type: 'text', required: true },
         { name: 'dob', label: 'Date of Birth', type: 'date' },
-        { name: 'gender', label: 'Gender', type: 'text', placeholder: 'e.g. M / F' },
+        {
+          name: 'gender',
+          label: 'Gender',
+          type: 'select',
+          alwaysSelect: true,
+          placeholder: '- Select Gender -',
+          options: [
+            { value: 'Male', label: 'Male' },
+            { value: 'Female', label: 'Female' },
+          ],
+        },
         {
           name: 'education_id',
-          label: 'Education (education_id)',
+          label: 'Education',
           type: 'select',
+          alwaysSelect: true,
           nullableNumber: true,
-          placeholder: 'Select education or enter ID',
+          placeholder: '- Select Education -',
           options: educationOptions,
         },
         {
           name: 'income_id',
-          label: 'Income (income_id)',
+          label: 'Income',
           type: 'select',
+          alwaysSelect: true,
           nullableNumber: true,
-          placeholder: 'Select income bracket or enter ID',
+          placeholder: '- Select Income -',
           options: incomeOptions,
         },
         {
           name: 'region_id',
-          label: 'Region (region_id)',
+          label: 'Region',
           type: 'select',
+          alwaysSelect: true,
           nullableNumber: true,
-          placeholder: 'Select region or enter ID',
+          placeholder: '- Select Region -',
           options: regionOptions,
         },
         { name: 'phone', label: 'Phone', type: 'text' },
