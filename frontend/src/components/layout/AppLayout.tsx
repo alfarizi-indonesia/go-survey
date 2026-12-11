@@ -10,8 +10,12 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Rename Overview (OLAP) to Cube Report (OLAP), add Cube ETL (OLAP) before Cube Reference (OLAP), and set sidebar menus collapsed by default
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Add live OLTP (8080) and OLAP (8081) backend reachability circle status indicators in topbar
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import goSurveyIcon from '@/assets/image/go-survey-icon.webp';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -20,6 +24,7 @@ import {
   Calendar,
   ChevronDown,
   ChevronRight,
+  Circle,
   ClipboardList,
   Database,
   GraduationCap,
@@ -96,10 +101,40 @@ const navGroups: NavGroup[] = [
   },
 ];
 
+async function checkBackendReachable(endpoint: string, signal?: AbortSignal): Promise<boolean> {
+  try {
+    const response = await fetch(endpoint, { method: 'GET', cache: 'no-store', signal });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function AppLayout() {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(navGroups.map((g) => [g.label, false])),
   );
+
+  const oltpHealth = useQuery({
+    queryKey: ['backend-health', 'oltp'],
+    queryFn: ({ signal }) => checkBackendReachable('/api/v1/regions', signal),
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
+    retry: false,
+    staleTime: 0,
+  });
+
+  const olapHealth = useQuery({
+    queryKey: ['backend-health', 'olap'],
+    queryFn: ({ signal }) => checkBackendReachable('/api/v1/dim-region', signal),
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
+    retry: false,
+    staleTime: 0,
+  });
+
+  const oltpUp = oltpHealth.data === true;
+  const olapUp = olapHealth.data === true;
 
   const toggleGroup = (label: string) => {
     setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
@@ -111,10 +146,6 @@ export function AppLayout() {
         <div className="sidebar-brand">
           <div className="sidebar-brand-row">
             <img src={goSurveyIcon} alt="Go-Survey logo" className="sidebar-brand-icon" />
-            <div>
-              <h1>Go-Survey</h1>
-              <p>OLTP &amp; OLAP Admin Console</p>
-            </div>
           </div>
         </div>
 
@@ -152,7 +183,32 @@ export function AppLayout() {
       <div className="main-area">
         <header className="topbar">
           <span className="topbar-title">Survey Management Portal</span>
-          <span className="topbar-meta">Backend API : OLTP (8080) • OLAP (8081)</span>
+          <span className="topbar-meta">
+            <span>Backend API :</span>
+            <span
+              className="status-item"
+              title={`OLTP (8080): ${oltpUp ? 'Accessible' : 'Unreachable'}`}
+            >
+              OLTP (8080)
+              <Circle
+                size={10}
+                className={`status-circle ${oltpUp ? 'status-circle-up' : 'status-circle-down'}`}
+                aria-label={oltpUp ? 'OLTP accessible' : 'OLTP unreachable'}
+              />
+            </span>
+            <span aria-hidden="true">•</span>
+            <span
+              className="status-item"
+              title={`OLAP (8081): ${olapUp ? 'Accessible' : 'Unreachable'}`}
+            >
+              OLAP (8081)
+              <Circle
+                size={10}
+                className={`status-circle ${olapUp ? 'status-circle-up' : 'status-circle-down'}`}
+                aria-label={olapUp ? 'OLAP accessible' : 'OLAP unreachable'}
+              />
+            </span>
+          </span>
         </header>
 
         <main className="content">

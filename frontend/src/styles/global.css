@@ -11,6 +11,9 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Add collapsible sidebar section button styles
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Add topbar backend reachability circle status indicator styles (green/red)
 */
 :root {
   --bg: #f8fafc;
@@ -178,8 +181,30 @@ body {
 }
 
 .topbar-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.status-circle {
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+.status-circle-up {
+  color: #22c55e;
+}
+
+.status-circle-down {
+  color: #ef4444;
 }
 
 .content {
