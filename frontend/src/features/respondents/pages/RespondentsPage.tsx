@@ -1,7 +1,13 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create respondents management page using ResourceCrudPage
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Update RespondentsPage to use education_id and income_id linked to ref_educations and ref_incomes
+import { useMemo } from 'react';
 import { ResourceCrudPage } from '@/components/ui/ResourceCrudPage';
+import { educationsHooks } from '@/features/educations/hooks/useEducations';
+import { incomesHooks } from '@/features/incomes/hooks/useIncomes';
 import { respondentsHooks } from '../hooks/useRespondents';
 import type { Respondent, RespondentPayload } from '../types/respondents.types';
 
@@ -13,6 +19,43 @@ function parseNullableInt(val: string | boolean | undefined): number | null {
 }
 
 export function RespondentsPage() {
+  const educationsQuery = educationsHooks.useList();
+  const incomesQuery = incomesHooks.useList();
+
+  const educationMap = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const item of educationsQuery.data ?? []) {
+      map.set(item.education_id, item.name);
+    }
+    return map;
+  }, [educationsQuery.data]);
+
+  const incomeMap = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const item of incomesQuery.data ?? []) {
+      map.set(item.income_id, item.name);
+    }
+    return map;
+  }, [incomesQuery.data]);
+
+  const educationOptions = useMemo(
+    () =>
+      (educationsQuery.data ?? []).map((item) => ({
+        value: String(item.education_id),
+        label: `${item.education_id} - ${item.name}`,
+      })),
+    [educationsQuery.data],
+  );
+
+  const incomeOptions = useMemo(
+    () =>
+      (incomesQuery.data ?? []).map((item) => ({
+        value: String(item.income_id),
+        label: `${item.income_id} - ${item.name}`,
+      })),
+    [incomesQuery.data],
+  );
+
   return (
     <ResourceCrudPage<Respondent, RespondentPayload>
       title="Respondents"
@@ -23,8 +66,20 @@ export function RespondentsPage() {
         { key: 'respondent_id', header: 'ID', render: (r) => r.respondent_id },
         { key: 'name', header: 'Name', render: (r) => <strong>{r.name}</strong> },
         { key: 'gender', header: 'Gender', render: (r) => r.gender || '—' },
-        { key: 'education', header: 'Education', render: (r) => r.education || '—' },
-        { key: 'income', header: 'Income', render: (r) => r.income || '—' },
+        {
+          key: 'education_id',
+          header: 'Education',
+          render: (r) =>
+            r.education_id != null
+              ? educationMap.get(r.education_id) ?? `#${r.education_id}`
+              : '—',
+        },
+        {
+          key: 'income_id',
+          header: 'Income',
+          render: (r) =>
+            r.income_id != null ? incomeMap.get(r.income_id) ?? `#${r.income_id}` : '—',
+        },
         { key: 'region_id', header: 'Region ID', render: (r) => r.region_id ?? '—' },
         { key: 'email', header: 'Email', render: (r) => r.email || '—' },
       ]}
@@ -32,8 +87,22 @@ export function RespondentsPage() {
         { name: 'name', label: 'Full Name', type: 'text', required: true },
         { name: 'dob', label: 'Date of Birth', type: 'date' },
         { name: 'gender', label: 'Gender', type: 'text', placeholder: 'e.g. M / F' },
-        { name: 'education', label: 'Education', type: 'text', placeholder: 'e.g. SMA / S1 / S2' },
-        { name: 'income', label: 'Income Bracket', type: 'text', placeholder: 'e.g. 5-10jt' },
+        {
+          name: 'education_id',
+          label: 'Education (education_id)',
+          type: 'select',
+          nullableNumber: true,
+          placeholder: 'Select education or enter ID',
+          options: educationOptions,
+        },
+        {
+          name: 'income_id',
+          label: 'Income (income_id)',
+          type: 'select',
+          nullableNumber: true,
+          placeholder: 'Select income bracket or enter ID',
+          options: incomeOptions,
+        },
         { name: 'region_id', label: 'Region ID', type: 'number', nullableNumber: true },
         { name: 'phone', label: 'Phone', type: 'text' },
         { name: 'email', label: 'Email', type: 'email' },
@@ -43,8 +112,8 @@ export function RespondentsPage() {
         name: row?.name ?? '',
         dob: row?.dob ?? '',
         gender: row?.gender ?? '',
-        education: row?.education ?? '',
-        income: row?.income ?? '',
+        education_id: row?.education_id != null ? String(row.education_id) : '',
+        income_id: row?.income_id != null ? String(row.income_id) : '',
         region_id: row?.region_id != null ? String(row.region_id) : '',
         phone: row?.phone ?? '',
         email: row?.email ?? '',
@@ -54,8 +123,8 @@ export function RespondentsPage() {
         name: String(values.name ?? ''),
         dob: String(values.dob ?? ''),
         gender: String(values.gender ?? ''),
-        education: String(values.education ?? ''),
-        income: String(values.income ?? ''),
+        education_id: parseNullableInt(values.education_id),
+        income_id: parseNullableInt(values.income_id),
         region_id: parseNullableInt(values.region_id),
         phone: String(values.phone ?? ''),
         email: String(values.email ?? ''),

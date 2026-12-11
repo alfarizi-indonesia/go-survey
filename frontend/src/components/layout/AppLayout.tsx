@@ -1,11 +1,15 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create sidebar admin layout with go-survey-icon.webp brand header and navigation groups
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Add Educations and Incomes sub-menus under Master Reference navigation group
 import { NavLink, Outlet } from 'react-router-dom';
 import goSurveyIcon from '@/assets/image/go-survey-icon.webp';
 import {
   BarChart3,
   ClipboardList,
+  GraduationCap,
   HelpCircle,
   MapPin,
   MessageSquareText,
@@ -13,6 +17,7 @@ import {
   Receipt,
   ShieldCheck,
   Users,
+  Wallet,
 } from 'lucide-react';
 
 const navGroups = [
@@ -26,6 +31,8 @@ const navGroups = [
       { to: '/commodities', label: 'Commodities', icon: Package },
       { to: '/expenses', label: 'Expenses', icon: Receipt },
       { to: '/regions', label: 'Regions', icon: MapPin },
+      { to: '/educations', label: 'Educations', icon: GraduationCap },
+      { to: '/incomes', label: 'Incomes', icon: Wallet },
     ],
   },
   {

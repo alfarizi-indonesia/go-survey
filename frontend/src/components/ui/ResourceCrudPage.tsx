@@ -1,6 +1,9 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create reusable ResourceCrudPage component with search, table, modal CRUD/amend form, and soft-delete confirmation
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Add select field type with dropdown options and numeric input fallback for reference IDs
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Pencil, Plus, RefreshCw, Trash2, Wrench, X } from 'lucide-react';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
@@ -12,7 +15,12 @@ export interface TableColumn<T> {
   render: (row: T) => ReactNode;
 }
 
-export type FieldType = 'text' | 'email' | 'number' | 'date' | 'textarea' | 'checkbox';
+export type FieldType = 'text' | 'email' | 'number' | 'date' | 'textarea' | 'checkbox' | 'select';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
 
 export interface FormFieldConfig {
   name: string;
@@ -21,6 +29,7 @@ export interface FormFieldConfig {
   required?: boolean;
   nullableNumber?: boolean;
   placeholder?: string;
+  options?: SelectOption[];
 }
 
 export interface ResourceCrudPageProps<TModel, TPayload> {
@@ -271,7 +280,23 @@ export function ResourceCrudPage<TModel, TPayload>({
                         {field.label}
                         {field.required ? ' *' : ''}
                       </label>
-                      {field.type === 'textarea' ? (
+                      {field.type === 'select' && field.options && field.options.length > 0 ? (
+                        <select
+                          id={`field-${field.name}`}
+                          required={field.required && modalMode !== 'amend'}
+                          value={typeof val === 'string' ? val : ''}
+                          onChange={(e) =>
+                            setFormValues((prev) => ({ ...prev, [field.name]: e.target.value }))
+                          }
+                        >
+                          <option value="">{field.placeholder || '-- Select --'}</option>
+                          {field.options.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : field.type === 'textarea' ? (
                         <textarea
                           id={`field-${field.name}`}
                           rows={3}
@@ -285,7 +310,7 @@ export function ResourceCrudPage<TModel, TPayload>({
                       ) : (
                         <input
                           id={`field-${field.name}`}
-                          type={field.type}
+                          type={field.type === 'select' ? 'number' : field.type}
                           required={field.required && modalMode !== 'amend'}
                           placeholder={field.placeholder}
                           value={typeof val === 'string' ? val : ''}

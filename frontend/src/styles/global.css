@@ -2,6 +2,9 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Initialize global enterprise stylesheet and full-width sidebar brand icon styling
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Add select dropdown form styling matching text and number inputs
 */
 :root {
   --bg: #f8fafc;
@@ -418,12 +421,14 @@ table.data-table tbody tr:hover {
 .form-field input[type='email'],
 .form-field input[type='number'],
 .form-field input[type='date'],
+.form-field select,
 .form-field textarea {
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 0.875rem;
   font-family: inherit;
+  background: var(--surface);
 }
 
 .form-field-checkbox {
