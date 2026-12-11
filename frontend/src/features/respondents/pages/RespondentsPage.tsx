@@ -8,6 +8,7 @@ import { useMemo } from 'react';
 import { ResourceCrudPage } from '@/components/ui/ResourceCrudPage';
 import { educationsHooks } from '@/features/educations/hooks/useEducations';
 import { incomesHooks } from '@/features/incomes/hooks/useIncomes';
+import { regionsHooks } from '@/features/regions/hooks/useRegions';
 import { respondentsHooks } from '../hooks/useRespondents';
 import type { Respondent, RespondentPayload } from '../types/respondents.types';
 
@@ -21,6 +22,7 @@ function parseNullableInt(val: string | boolean | undefined): number | null {
 export function RespondentsPage() {
   const educationsQuery = educationsHooks.useList();
   const incomesQuery = incomesHooks.useList();
+  const regionsQuery = regionsHooks.useList();
 
   const educationMap = useMemo(() => {
     const map = new Map<number, string>();
@@ -38,6 +40,14 @@ export function RespondentsPage() {
     return map;
   }, [incomesQuery.data]);
 
+  const regionMap = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const item of regionsQuery.data ?? []) {
+      map.set(item.region_id, item.name);
+    }
+    return map;
+  }, [regionsQuery.data]);
+
   const educationOptions = useMemo(
     () =>
       (educationsQuery.data ?? []).map((item) => ({
@@ -54,6 +64,15 @@ export function RespondentsPage() {
         label: `${item.income_id} - ${item.name}`,
       })),
     [incomesQuery.data],
+  );
+
+  const regionOptions = useMemo(
+    () =>
+      (regionsQuery.data ?? []).map((item) => ({
+        value: String(item.region_id),
+        label: `${item.region_id} - ${item.name}`,
+      })),
+    [regionsQuery.data],
   );
 
   return (
@@ -80,7 +99,12 @@ export function RespondentsPage() {
           render: (r) =>
             r.income_id != null ? incomeMap.get(r.income_id) ?? `#${r.income_id}` : '—',
         },
-        { key: 'region_id', header: 'Region ID', render: (r) => r.region_id ?? '—' },
+        {
+          key: 'region_id',
+          header: 'Region',
+          render: (r) =>
+            r.region_id != null ? regionMap.get(r.region_id) ?? `#${r.region_id}` : '—',
+        },
         { key: 'email', header: 'Email', render: (r) => r.email || '—' },
       ]}
       fields={[
@@ -103,7 +127,14 @@ export function RespondentsPage() {
           placeholder: 'Select income bracket or enter ID',
           options: incomeOptions,
         },
-        { name: 'region_id', label: 'Region ID', type: 'number', nullableNumber: true },
+        {
+          name: 'region_id',
+          label: 'Region (region_id)',
+          type: 'select',
+          nullableNumber: true,
+          placeholder: 'Select region or enter ID',
+          options: regionOptions,
+        },
         { name: 'phone', label: 'Phone', type: 'text' },
         { name: 'email', label: 'Email', type: 'email' },
         { name: 'address', label: 'Address', type: 'textarea' },

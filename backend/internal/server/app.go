@@ -3,6 +3,9 @@ package server
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create unified AppServer mounting all 8 resource routers (auth, commodities, expenses, questionnaires, questions, regions, respondents, responses) with CORS support
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Mount /api/v1/educations and /api/v1/incomes routers on AppServer
 import (
 	"database/sql"
 	"net/http"
@@ -36,7 +39,9 @@ func NewAppServer(port string, db *sql.DB) *AppServer {
 
 	mountResource(mux, "/api/v1/auth", NewAuthServer(port, db).Router)
 	mountResource(mux, "/api/v1/commodities", NewCommoditiesServer(port, db).Router)
+	mountResource(mux, "/api/v1/educations", NewEducationsServer(port, db).Router)
 	mountResource(mux, "/api/v1/expenses", NewExpensesServer(port, db).Router)
+	mountResource(mux, "/api/v1/incomes", NewIncomesServer(port, db).Router)
 	mountResource(mux, "/api/v1/questionnaires", NewQuestionnairesServer(port, db).Router)
 	mountResource(mux, "/api/v1/questions", NewQuestionsServer(port, db).Router)
 	mountResource(mux, "/api/v1/regions", NewRegionsServer(port, db).Router)

@@ -3,6 +3,9 @@ package repository
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create RespondentsRepository for CRUD, soft-delete, and amend operations on respondents table
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Update RespondentsRepository queries and scans to use education_id and income_id columns
 import (
 	"database/sql"
 	"fmt"
@@ -21,6 +24,8 @@ func NewRespondentsRepository(db *sql.DB) *RespondentsRepository {
 
 func scanRespondentRow(scanner interface{ Scan(dest ...any) error }) (model.Respondent, error) {
 	var item model.Respondent
+	var educationID sql.NullInt64
+	var incomeID sql.NullInt64
 	var regionID sql.NullInt64
 
 	err := scanner.Scan(
@@ -31,8 +36,8 @@ func scanRespondentRow(scanner interface{ Scan(dest ...any) error }) (model.Resp
 		&item.Phone,
 		&item.Email,
 		&item.Gender,
-		&item.Education,
-		&item.Income,
+		&educationID,
+		&incomeID,
 		&regionID,
 		&item.CreatedAt,
 		&item.CreatedBy,
@@ -44,6 +49,14 @@ func scanRespondentRow(scanner interface{ Scan(dest ...any) error }) (model.Resp
 	)
 	if err != nil {
 		return model.Respondent{}, err
+	}
+	if educationID.Valid {
+		v := int(educationID.Int64)
+		item.EducationID = &v
+	}
+	if incomeID.Valid {
+		v := int(incomeID.Int64)
+		item.IncomeID = &v
 	}
 	if regionID.Valid {
 		v := int(regionID.Int64)
@@ -62,8 +75,8 @@ func (r *RespondentsRepository) getByIdIncludeDeleted(id string) (model.Responde
 		COALESCE(phone, ''),
 		COALESCE(email, ''),
 		COALESCE(gender, ''),
-		COALESCE(education, ''),
-		COALESCE(income, ''),
+		education_id,
+		income_id,
 		region_id,
 		COALESCE(created_at, ''),
 		COALESCE(created_by, ''),
@@ -81,6 +94,9 @@ func (r *RespondentsRepository) getByIdIncludeDeleted(id string) (model.Responde
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add ViewByIdRespondents method to query active Respondent by respondent_id
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Select education_id and income_id columns in ViewByIdRespondents
 func (r *RespondentsRepository) ViewByIdRespondents(id string) (model.Respondent, error) {
 	query := `SELECT
 		respondent_id,
@@ -90,8 +106,8 @@ func (r *RespondentsRepository) ViewByIdRespondents(id string) (model.Respondent
 		COALESCE(phone, ''),
 		COALESCE(email, ''),
 		COALESCE(gender, ''),
-		COALESCE(education, ''),
-		COALESCE(income, ''),
+		education_id,
+		income_id,
 		region_id,
 		COALESCE(created_at, ''),
 		COALESCE(created_by, ''),
@@ -117,6 +133,9 @@ func (r *RespondentsRepository) ViewByIdRespondents(id string) (model.Respondent
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add ViewAllRespondents method to query all active Respondents
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Select education_id and income_id columns in ViewAllRespondents
 func (r *RespondentsRepository) ViewAllRespondents() ([]model.Respondent, error) {
 	query := `SELECT
 		respondent_id,
@@ -126,8 +145,8 @@ func (r *RespondentsRepository) ViewAllRespondents() ([]model.Respondent, error)
 		COALESCE(phone, ''),
 		COALESCE(email, ''),
 		COALESCE(gender, ''),
-		COALESCE(education, ''),
-		COALESCE(income, ''),
+		education_id,
+		income_id,
 		region_id,
 		COALESCE(created_at, ''),
 		COALESCE(created_by, ''),
@@ -166,6 +185,9 @@ func (r *RespondentsRepository) ViewAllRespondents() ([]model.Respondent, error)
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add CreateRespondents method to insert Respondent into respondents table
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Insert education_id and income_id columns in CreateRespondents
 func (r *RespondentsRepository) CreateRespondents(item model.Respondent) (model.Respondent, error) {
 	if item.RespondentID == 0 {
 		err := r.db.QueryRow("SELECT COALESCE(MAX(respondent_id), 0) + 1 FROM respondents").Scan(&item.RespondentID)
@@ -191,8 +213,8 @@ func (r *RespondentsRepository) CreateRespondents(item model.Respondent) (model.
 		phone,
 		email,
 		gender,
-		education,
-		income,
+		education_id,
+		income_id,
 		region_id,
 		created_at,
 		created_by,
@@ -212,8 +234,8 @@ func (r *RespondentsRepository) CreateRespondents(item model.Respondent) (model.
 		item.Phone,
 		item.Email,
 		item.Gender,
-		item.Education,
-		item.Income,
+		item.EducationID,
+		item.IncomeID,
 		item.RegionID,
 		item.CreatedAt,
 		item.CreatedBy,
@@ -235,6 +257,9 @@ func (r *RespondentsRepository) CreateRespondents(item model.Respondent) (model.
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add UpdateByIdRespondents method to update Respondent by id in respondents table
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Update education_id and income_id columns in UpdateByIdRespondents
 func (r *RespondentsRepository) UpdateByIdRespondents(id string, item model.Respondent) (model.Respondent, error) {
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
@@ -248,8 +273,8 @@ func (r *RespondentsRepository) UpdateByIdRespondents(id string, item model.Resp
 		phone = $4,
 		email = $5,
 		gender = $6,
-		education = $7,
-		income = $8,
+		education_id = $7,
+		income_id = $8,
 		region_id = $9,
 		updated_at = $10,
 		updated_by = $11
@@ -263,8 +288,8 @@ func (r *RespondentsRepository) UpdateByIdRespondents(id string, item model.Resp
 		item.Phone,
 		item.Email,
 		item.Gender,
-		item.Education,
-		item.Income,
+		item.EducationID,
+		item.IncomeID,
 		item.RegionID,
 		item.UpdatedAt,
 		item.UpdatedBy,
@@ -355,6 +380,9 @@ func (r *RespondentsRepository) DeleteByIdRespondents(id string, item model.Resp
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add AmendByIdRespondents method to amend Respondent by id in respondents table
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 11.12.2026
+/// Updated Desc : Update education_id and income_id columns in AmendByIdRespondents
 func (r *RespondentsRepository) AmendByIdRespondents(id string, item model.Respondent) (model.Respondent, error) {
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
@@ -368,8 +396,8 @@ func (r *RespondentsRepository) AmendByIdRespondents(id string, item model.Respo
 		phone = $4,
 		email = $5,
 		gender = $6,
-		education = $7,
-		income = $8,
+		education_id = $7,
+		income_id = $8,
 		region_id = $9,
 		updated_at = $10,
 		updated_by = $11
@@ -383,8 +411,8 @@ func (r *RespondentsRepository) AmendByIdRespondents(id string, item model.Respo
 		item.Phone,
 		item.Email,
 		item.Gender,
-		item.Education,
-		item.Income,
+		item.EducationID,
+		item.IncomeID,
 		item.RegionID,
 		item.UpdatedAt,
 		item.UpdatedBy,
