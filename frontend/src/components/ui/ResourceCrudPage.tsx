@@ -10,8 +10,22 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Add step prop for decimal inputs, backendHostLabel prop, and readOnly mode hiding Create/Edit/Amend/Delete controls
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Add client-side pagination with page size selector and page navigation controls to ResourceCrudPage
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Pencil, Plus, RefreshCw, Trash2, Wrench, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Wrench,
+  X,
+} from 'lucide-react';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import type { SoftDeletePayload } from '@/types/audit';
 
@@ -48,6 +62,8 @@ export interface ResourceCrudPageProps<TModel, TPayload = unknown> {
   endpointLabel: string;
   backendHostLabel?: string;
   readOnly?: boolean;
+  defaultPageSize?: number;
+  pageSizeOptions?: number[];
   getId: (row: TModel) => number | string;
   columns: TableColumn<TModel>[];
   fields?: FormFieldConfig[];
@@ -68,6 +84,8 @@ export function ResourceCrudPage<TModel, TPayload = unknown>({
   endpointLabel,
   backendHostLabel = 'localhost:8080',
   readOnly = false,
+  defaultPageSize = 10,
+  pageSizeOptions = [10, 25, 50, 100],
   getId,
   columns,
   fields = [],
@@ -80,6 +98,8 @@ export function ResourceCrudPage<TModel, TPayload = unknown>({
   deleteMutation,
 }: ResourceCrudPageProps<TModel, TPayload>) {
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(defaultPageSize);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [selectedRow, setSelectedRow] = useState<TModel | undefined>(undefined);
   const [formValues, setFormValues] = useState<Record<string, string | boolean>>({});
@@ -93,6 +113,28 @@ export function ResourceCrudPage<TModel, TPayload = unknown>({
     if (!q) return rows;
     return rows.filter((row) => JSON.stringify(row).toLowerCase().includes(q));
   }, [rows, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+
+  const paginatedRows = useMemo(
+    () => filteredRows.slice(startIndex, startIndex + pageSize),
+    [filteredRows, startIndex, pageSize],
+  );
+
+  const visiblePages = useMemo(() => {
+    const maxButtons = 5;
+    let start = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+    const end = Math.min(totalPages, start + maxButtons - 1);
+    start = Math.max(1, end - maxButtons + 1);
+    const pages: number[] = [];
+    for (let p = start; p <= end; p += 1) {
+      pages.push(p);
+    }
+    return pages;
+  }, [currentPage, totalPages]);
 
   const openModal = (mode: Exclude<ModalMode, null>, row?: TModel) => {
     if (readOnly || !toFormValues) return;
@@ -187,10 +229,17 @@ export function ResourceCrudPage<TModel, TPayload = unknown>({
           className="search-input"
           placeholder={`Search ${title.toLowerCase()}...`}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
         <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-          Showing {filteredRows.length} of {rows.length} record(s)
+          {filteredRows.length === 0
+            ? `Showing 0 of ${rows.length} record(s)`
+            : `Showing ${startIndex + 1}–${endIndex} of ${filteredRows.length} record(s)${
+                filteredRows.length !== rows.length ? ` (filtered from ${rows.length})` : ''
+              }`}
         </span>
       </div>
 
@@ -211,7 +260,7 @@ export function ResourceCrudPage<TModel, TPayload = unknown>({
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.map((row) => (
+                {paginatedRows.map((row) => (
                   <tr key={String(getId(row))}>
                     {columns.map((col) => (
                       <td key={col.key}>{col.render(row)}</td>
@@ -255,6 +304,88 @@ export function ResourceCrudPage<TModel, TPayload = unknown>({
             </table>
           )}
         </div>
+
+        {!listQuery.isLoading && (
+          <div className="pagination-bar" role="navigation" aria-label="Pagination">
+            <div className="pagination-info">
+              <label htmlFor={`page-size-${title}`}>Rows per page:</label>
+              <select
+                id={`page-size-${title}`}
+                className="pagination-select"
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+              >
+                {pageSizeOptions.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+              <span>
+                Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+              </span>
+            </div>
+
+            <div className="pagination-controls">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                title="First page"
+                aria-label="First page"
+                disabled={currentPage <= 1}
+                onClick={() => setPage(1)}
+              >
+                <ChevronsLeft size={14} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                title="Previous page"
+                aria-label="Previous page"
+                disabled={currentPage <= 1}
+                onClick={() => setPage(Math.max(1, currentPage - 1))}
+              >
+                <ChevronLeft size={14} />
+              </button>
+
+              {visiblePages.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className={`btn btn-sm ${p === currentPage ? 'btn-primary' : 'btn-secondary'}`}
+                  aria-current={p === currentPage ? 'page' : undefined}
+                  onClick={() => setPage(p)}
+                >
+                  {p}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                title="Next page"
+                aria-label="Next page"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
+              >
+                <ChevronRight size={14} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                title="Last page"
+                aria-label="Last page"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage(totalPages)}
+              >
+                <ChevronsRight size={14} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {!readOnly && modalMode && (

@@ -6,6 +6,9 @@ package server
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Mount /api/v1/educations and /api/v1/incomes routers on AppServer
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Mount /api/v1/audit-logs router on AppServer
 import (
 	"database/sql"
 	"net/http"
@@ -37,6 +40,7 @@ func withCORS(next http.Handler) http.Handler {
 func NewAppServer(port string, db *sql.DB) *AppServer {
 	mux := http.NewServeMux()
 
+	mountResource(mux, "/api/v1/audit-logs", NewAuditLogsServer(port, db).Router)
 	mountResource(mux, "/api/v1/auth", NewAuthServer(port, db).Router)
 	mountResource(mux, "/api/v1/commodities", NewCommoditiesServer(port, db).Router)
 	mountResource(mux, "/api/v1/educations", NewEducationsServer(port, db).Router)

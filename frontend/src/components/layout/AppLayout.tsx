@@ -13,6 +13,9 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Add live OLTP (8080) and OLAP (8081) backend reachability circle status indicators in topbar
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Add Audit Logs navigation item under Administration group
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -29,6 +32,7 @@ import {
   Database,
   GraduationCap,
   HelpCircle,
+  History,
   Layers,
   MapPin,
   MessageSquareText,
@@ -55,7 +59,10 @@ type NavGroup = {
 const navGroups: NavGroup[] = [
   {
     label: 'Administration',
-    items: [{ to: '/auth', label: 'Auth Users', icon: ShieldCheck }],
+    items: [
+      { to: '/auth', label: 'Auth Users', icon: ShieldCheck },
+      { to: '/audit-logs', label: 'Audit Logs', icon: History },
+    ],
   },
   {
     label: 'Master Reference (OLTP)',
