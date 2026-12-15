@@ -3,6 +3,9 @@ package repository
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create RegionsRepository for CRUD, soft-delete, and amend operations on regions table
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Add audit_logs trailing record insertion for Create, Update, Delete, and Amend in RegionsRepository
 import (
 	"database/sql"
 	"fmt"
@@ -193,6 +196,10 @@ func (r *RegionsRepository) CreateRegions(item model.Region) (model.Region, erro
 		return model.Region{}, fmt.Errorf("ERROR CreateRegions | region_id: %d | err: %w", item.RegionID, err)
 	}
 
+	if err := insertAuditTrail(r.db, "regions", item.RegionID, AuditActionCreate, "", nil, item, coalesceActor(item.CreatedBy, item.UpdatedBy)); err != nil {
+		return model.Region{}, fmt.Errorf("ERROR CreateRegions | region_id: %d | audit err: %w", item.RegionID, err)
+	}
+
 	fmt.Printf("INFO CreateRegions | created region: %+v\n", item)
 
 	return item, nil
@@ -202,6 +209,11 @@ func (r *RegionsRepository) CreateRegions(item model.Region) (model.Region, erro
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add UpdateByIdRegions method to update Region by id in regions table
 func (r *RegionsRepository) UpdateByIdRegions(id string, item model.Region) (model.Region, error) {
+	oldItem, err := r.ViewByIdRegions(id)
+	if err != nil {
+		return model.Region{}, fmt.Errorf("ERROR UpdateByIdRegions | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -237,6 +249,10 @@ func (r *RegionsRepository) UpdateByIdRegions(id string, item model.Region) (mod
 		return model.Region{}, fmt.Errorf("ERROR UpdateByIdRegions | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "regions", updatedItem.RegionID, AuditActionUpdate, "", oldItem, updatedItem, coalesceActor(updatedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Region{}, fmt.Errorf("ERROR UpdateByIdRegions | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO UpdateByIdRegions | id: %q | updated region: %+v\n", id, updatedItem)
 
 	return updatedItem, nil
@@ -246,6 +262,11 @@ func (r *RegionsRepository) UpdateByIdRegions(id string, item model.Region) (mod
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add DeleteByIdRegions method to soft-delete Region by id in regions table
 func (r *RegionsRepository) DeleteByIdRegions(id string, item model.Region) (model.Region, error) {
+	oldItem, err := r.ViewByIdRegions(id)
+	if err != nil {
+		return model.Region{}, fmt.Errorf("ERROR DeleteByIdRegions | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	updatedAt := item.UpdatedAt
 	if updatedAt == "" {
@@ -297,6 +318,10 @@ func (r *RegionsRepository) DeleteByIdRegions(id string, item model.Region) (mod
 		return model.Region{}, fmt.Errorf("ERROR DeleteByIdRegions | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "regions", deletedItem.RegionID, AuditActionDelete, "", oldItem, deletedItem, coalesceActor(deletedItem.UpdatedBy, deletedItem.DeletedBy)); err != nil {
+		return model.Region{}, fmt.Errorf("ERROR DeleteByIdRegions | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO DeleteByIdRegions | id: %q | soft-deleted region: %+v\n", id, deletedItem)
 
 	return deletedItem, nil
@@ -306,6 +331,11 @@ func (r *RegionsRepository) DeleteByIdRegions(id string, item model.Region) (mod
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add AmendByIdRegions method to amend Region by id in regions table
 func (r *RegionsRepository) AmendByIdRegions(id string, item model.Region) (model.Region, error) {
+	oldItem, err := r.ViewByIdRegions(id)
+	if err != nil {
+		return model.Region{}, fmt.Errorf("ERROR AmendByIdRegions | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -339,6 +369,10 @@ func (r *RegionsRepository) AmendByIdRegions(id string, item model.Region) (mode
 	amendedItem, err := r.ViewByIdRegions(id)
 	if err != nil {
 		return model.Region{}, fmt.Errorf("ERROR AmendByIdRegions | id: %q | fetch err: %w", id, err)
+	}
+
+	if err := insertAuditTrail(r.db, "regions", amendedItem.RegionID, AuditActionAmend, "", oldItem, amendedItem, coalesceActor(amendedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Region{}, fmt.Errorf("ERROR AmendByIdRegions | id: %q | audit err: %w", id, err)
 	}
 
 	fmt.Printf("INFO AmendByIdRegions | id: %q | amended region: %+v\n", id, amendedItem)

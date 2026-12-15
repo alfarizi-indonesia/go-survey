@@ -3,6 +3,9 @@ package repository
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create CommoditiesRepository for CRUD, soft-delete, and amend operations on commodities table
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Add audit_logs trailing record insertion for Create, Update, Delete, and Amend in CommoditiesRepository
 import (
 	"database/sql"
 	"fmt"
@@ -193,6 +196,10 @@ func (r *CommoditiesRepository) CreateCommodities(item model.Commodity) (model.C
 		return model.Commodity{}, fmt.Errorf("ERROR CreateCommodities | commodity_id: %d | err: %w", item.CommodityID, err)
 	}
 
+	if err := insertAuditTrail(r.db, "commodities", item.CommodityID, AuditActionCreate, "", nil, item, coalesceActor(item.CreatedBy, item.UpdatedBy)); err != nil {
+		return model.Commodity{}, fmt.Errorf("ERROR CreateCommodities | commodity_id: %d | audit err: %w", item.CommodityID, err)
+	}
+
 	fmt.Printf("INFO CreateCommodities | created commodity: %+v\n", item)
 
 	return item, nil
@@ -202,6 +209,11 @@ func (r *CommoditiesRepository) CreateCommodities(item model.Commodity) (model.C
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add UpdateByIdCommodities method to update Commodity by id in commodities table
 func (r *CommoditiesRepository) UpdateByIdCommodities(id string, item model.Commodity) (model.Commodity, error) {
+	oldItem, err := r.ViewByIdCommodities(id)
+	if err != nil {
+		return model.Commodity{}, fmt.Errorf("ERROR UpdateByIdCommodities | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -237,6 +249,10 @@ func (r *CommoditiesRepository) UpdateByIdCommodities(id string, item model.Comm
 		return model.Commodity{}, fmt.Errorf("ERROR UpdateByIdCommodities | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "commodities", updatedItem.CommodityID, AuditActionUpdate, "", oldItem, updatedItem, coalesceActor(updatedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Commodity{}, fmt.Errorf("ERROR UpdateByIdCommodities | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO UpdateByIdCommodities | id: %q | updated commodity: %+v\n", id, updatedItem)
 
 	return updatedItem, nil
@@ -246,6 +262,11 @@ func (r *CommoditiesRepository) UpdateByIdCommodities(id string, item model.Comm
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add DeleteByIdCommodities method to soft-delete Commodity by id in commodities table
 func (r *CommoditiesRepository) DeleteByIdCommodities(id string, item model.Commodity) (model.Commodity, error) {
+	oldItem, err := r.ViewByIdCommodities(id)
+	if err != nil {
+		return model.Commodity{}, fmt.Errorf("ERROR DeleteByIdCommodities | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	updatedAt := item.UpdatedAt
 	if updatedAt == "" {
@@ -297,6 +318,10 @@ func (r *CommoditiesRepository) DeleteByIdCommodities(id string, item model.Comm
 		return model.Commodity{}, fmt.Errorf("ERROR DeleteByIdCommodities | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "commodities", deletedItem.CommodityID, AuditActionDelete, "", oldItem, deletedItem, coalesceActor(deletedItem.UpdatedBy, deletedItem.DeletedBy)); err != nil {
+		return model.Commodity{}, fmt.Errorf("ERROR DeleteByIdCommodities | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO DeleteByIdCommodities | id: %q | soft-deleted commodity: %+v\n", id, deletedItem)
 
 	return deletedItem, nil
@@ -306,6 +331,11 @@ func (r *CommoditiesRepository) DeleteByIdCommodities(id string, item model.Comm
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add AmendByIdCommodities method to amend Commodity by id in commodities table
 func (r *CommoditiesRepository) AmendByIdCommodities(id string, item model.Commodity) (model.Commodity, error) {
+	oldItem, err := r.ViewByIdCommodities(id)
+	if err != nil {
+		return model.Commodity{}, fmt.Errorf("ERROR AmendByIdCommodities | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -339,6 +369,10 @@ func (r *CommoditiesRepository) AmendByIdCommodities(id string, item model.Commo
 	amendedItem, err := r.ViewByIdCommodities(id)
 	if err != nil {
 		return model.Commodity{}, fmt.Errorf("ERROR AmendByIdCommodities | id: %q | fetch err: %w", id, err)
+	}
+
+	if err := insertAuditTrail(r.db, "commodities", amendedItem.CommodityID, AuditActionAmend, "", oldItem, amendedItem, coalesceActor(amendedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Commodity{}, fmt.Errorf("ERROR AmendByIdCommodities | id: %q | audit err: %w", id, err)
 	}
 
 	fmt.Printf("INFO AmendByIdCommodities | id: %q | amended commodity: %+v\n", id, amendedItem)

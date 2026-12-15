@@ -3,6 +3,9 @@ package repository
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create ResponsesRepository for CRUD, soft-delete, and amend operations on responses table
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Add audit_logs trailing record insertion for Create, Update, Delete, and Amend in ResponsesRepository
 import (
 	"database/sql"
 	"fmt"
@@ -209,6 +212,10 @@ func (r *ResponsesRepository) CreateResponses(item model.Response) (model.Respon
 		return model.Response{}, fmt.Errorf("ERROR CreateResponses | respon_id: %d | err: %w", item.ResponID, err)
 	}
 
+	if err := insertAuditTrail(r.db, "responses", item.ResponID, AuditActionCreate, "", nil, item, coalesceActor(item.CreatedBy, item.UpdatedBy)); err != nil {
+		return model.Response{}, fmt.Errorf("ERROR CreateResponses | respon_id: %d | audit err: %w", item.ResponID, err)
+	}
+
 	fmt.Printf("INFO CreateResponses | created response: %+v\n", item)
 
 	return item, nil
@@ -218,6 +225,11 @@ func (r *ResponsesRepository) CreateResponses(item model.Response) (model.Respon
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add UpdateByIdResponses method to update Response by id in responses table
 func (r *ResponsesRepository) UpdateByIdResponses(id string, item model.Response) (model.Response, error) {
+	oldItem, err := r.ViewByIdResponses(id)
+	if err != nil {
+		return model.Response{}, fmt.Errorf("ERROR UpdateByIdResponses | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -257,6 +269,10 @@ func (r *ResponsesRepository) UpdateByIdResponses(id string, item model.Response
 		return model.Response{}, fmt.Errorf("ERROR UpdateByIdResponses | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "responses", updatedItem.ResponID, AuditActionUpdate, "", oldItem, updatedItem, coalesceActor(updatedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Response{}, fmt.Errorf("ERROR UpdateByIdResponses | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO UpdateByIdResponses | id: %q | updated response: %+v\n", id, updatedItem)
 
 	return updatedItem, nil
@@ -266,6 +282,11 @@ func (r *ResponsesRepository) UpdateByIdResponses(id string, item model.Response
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add DeleteByIdResponses method to soft-delete Response by id in responses table
 func (r *ResponsesRepository) DeleteByIdResponses(id string, item model.Response) (model.Response, error) {
+	oldItem, err := r.ViewByIdResponses(id)
+	if err != nil {
+		return model.Response{}, fmt.Errorf("ERROR DeleteByIdResponses | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	updatedAt := item.UpdatedAt
 	if updatedAt == "" {
@@ -317,6 +338,10 @@ func (r *ResponsesRepository) DeleteByIdResponses(id string, item model.Response
 		return model.Response{}, fmt.Errorf("ERROR DeleteByIdResponses | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "responses", deletedItem.ResponID, AuditActionDelete, "", oldItem, deletedItem, coalesceActor(deletedItem.UpdatedBy, deletedItem.DeletedBy)); err != nil {
+		return model.Response{}, fmt.Errorf("ERROR DeleteByIdResponses | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO DeleteByIdResponses | id: %q | soft-deleted response: %+v\n", id, deletedItem)
 
 	return deletedItem, nil
@@ -326,6 +351,11 @@ func (r *ResponsesRepository) DeleteByIdResponses(id string, item model.Response
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add AmendByIdResponses method to amend Response by id in responses table
 func (r *ResponsesRepository) AmendByIdResponses(id string, item model.Response) (model.Response, error) {
+	oldItem, err := r.ViewByIdResponses(id)
+	if err != nil {
+		return model.Response{}, fmt.Errorf("ERROR AmendByIdResponses | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -363,6 +393,10 @@ func (r *ResponsesRepository) AmendByIdResponses(id string, item model.Response)
 	amendedItem, err := r.ViewByIdResponses(id)
 	if err != nil {
 		return model.Response{}, fmt.Errorf("ERROR AmendByIdResponses | id: %q | fetch err: %w", id, err)
+	}
+
+	if err := insertAuditTrail(r.db, "responses", amendedItem.ResponID, AuditActionAmend, "", oldItem, amendedItem, coalesceActor(amendedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Response{}, fmt.Errorf("ERROR AmendByIdResponses | id: %q | audit err: %w", id, err)
 	}
 
 	fmt.Printf("INFO AmendByIdResponses | id: %q | amended response: %+v\n", id, amendedItem)

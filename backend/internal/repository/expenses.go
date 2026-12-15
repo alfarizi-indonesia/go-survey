@@ -3,6 +3,9 @@ package repository
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 09.12.2026
 /// Updated Desc : Create ExpensesRepository for CRUD, soft-delete, and amend operations on expenses table
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Add audit_logs trailing record insertion for Create, Update, Delete, and Amend in ExpensesRepository
 import (
 	"database/sql"
 	"fmt"
@@ -193,6 +196,10 @@ func (r *ExpensesRepository) CreateExpenses(item model.Expense) (model.Expense, 
 		return model.Expense{}, fmt.Errorf("ERROR CreateExpenses | expense_id: %d | err: %w", item.ExpenseID, err)
 	}
 
+	if err := insertAuditTrail(r.db, "expenses", item.ExpenseID, AuditActionCreate, "", nil, item, coalesceActor(item.CreatedBy, item.UpdatedBy)); err != nil {
+		return model.Expense{}, fmt.Errorf("ERROR CreateExpenses | expense_id: %d | audit err: %w", item.ExpenseID, err)
+	}
+
 	fmt.Printf("INFO CreateExpenses | created expense: %+v\n", item)
 
 	return item, nil
@@ -202,6 +209,11 @@ func (r *ExpensesRepository) CreateExpenses(item model.Expense) (model.Expense, 
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add UpdateByIdExpenses method to update Expense by id in expenses table
 func (r *ExpensesRepository) UpdateByIdExpenses(id string, item model.Expense) (model.Expense, error) {
+	oldItem, err := r.ViewByIdExpenses(id)
+	if err != nil {
+		return model.Expense{}, fmt.Errorf("ERROR UpdateByIdExpenses | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -237,6 +249,10 @@ func (r *ExpensesRepository) UpdateByIdExpenses(id string, item model.Expense) (
 		return model.Expense{}, fmt.Errorf("ERROR UpdateByIdExpenses | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "expenses", updatedItem.ExpenseID, AuditActionUpdate, "", oldItem, updatedItem, coalesceActor(updatedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Expense{}, fmt.Errorf("ERROR UpdateByIdExpenses | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO UpdateByIdExpenses | id: %q | updated expense: %+v\n", id, updatedItem)
 
 	return updatedItem, nil
@@ -246,6 +262,11 @@ func (r *ExpensesRepository) UpdateByIdExpenses(id string, item model.Expense) (
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add DeleteByIdExpenses method to soft-delete Expense by id in expenses table
 func (r *ExpensesRepository) DeleteByIdExpenses(id string, item model.Expense) (model.Expense, error) {
+	oldItem, err := r.ViewByIdExpenses(id)
+	if err != nil {
+		return model.Expense{}, fmt.Errorf("ERROR DeleteByIdExpenses | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	updatedAt := item.UpdatedAt
 	if updatedAt == "" {
@@ -297,6 +318,10 @@ func (r *ExpensesRepository) DeleteByIdExpenses(id string, item model.Expense) (
 		return model.Expense{}, fmt.Errorf("ERROR DeleteByIdExpenses | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "expenses", deletedItem.ExpenseID, AuditActionDelete, "", oldItem, deletedItem, coalesceActor(deletedItem.UpdatedBy, deletedItem.DeletedBy)); err != nil {
+		return model.Expense{}, fmt.Errorf("ERROR DeleteByIdExpenses | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO DeleteByIdExpenses | id: %q | soft-deleted expense: %+v\n", id, deletedItem)
 
 	return deletedItem, nil
@@ -306,6 +331,11 @@ func (r *ExpensesRepository) DeleteByIdExpenses(id string, item model.Expense) (
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add AmendByIdExpenses method to amend Expense by id in expenses table
 func (r *ExpensesRepository) AmendByIdExpenses(id string, item model.Expense) (model.Expense, error) {
+	oldItem, err := r.ViewByIdExpenses(id)
+	if err != nil {
+		return model.Expense{}, fmt.Errorf("ERROR AmendByIdExpenses | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -339,6 +369,10 @@ func (r *ExpensesRepository) AmendByIdExpenses(id string, item model.Expense) (m
 	amendedItem, err := r.ViewByIdExpenses(id)
 	if err != nil {
 		return model.Expense{}, fmt.Errorf("ERROR AmendByIdExpenses | id: %q | fetch err: %w", id, err)
+	}
+
+	if err := insertAuditTrail(r.db, "expenses", amendedItem.ExpenseID, AuditActionAmend, "", oldItem, amendedItem, coalesceActor(amendedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Expense{}, fmt.Errorf("ERROR AmendByIdExpenses | id: %q | audit err: %w", id, err)
 	}
 
 	fmt.Printf("INFO AmendByIdExpenses | id: %q | amended expense: %+v\n", id, amendedItem)

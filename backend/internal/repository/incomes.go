@@ -3,6 +3,9 @@ package repository
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Create IncomesRepository for CRUD, soft-delete, and amend operations on ref_incomes table
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Add audit_logs trailing record insertion for Create, Update, Delete, and Amend in IncomesRepository
 import (
 	"database/sql"
 	"fmt"
@@ -201,6 +204,10 @@ func (r *IncomesRepository) CreateIncomes(item model.Income) (model.Income, erro
 		return model.Income{}, fmt.Errorf("ERROR CreateIncomes | income_id: %d | err: %w", item.IncomeID, err)
 	}
 
+	if err := insertAuditTrail(r.db, "ref_incomes", item.IncomeID, AuditActionCreate, "", nil, item, coalesceActor(item.CreatedBy, item.UpdatedBy)); err != nil {
+		return model.Income{}, fmt.Errorf("ERROR CreateIncomes | income_id: %d | audit err: %w", item.IncomeID, err)
+	}
+
 	fmt.Printf("INFO CreateIncomes | created income: %+v\n", item)
 
 	return item, nil
@@ -210,6 +217,11 @@ func (r *IncomesRepository) CreateIncomes(item model.Income) (model.Income, erro
 /// Updated Date : 11.12.2026
 /// Updated Desc : Add UpdateByIdIncomes method to update Income by id in ref_incomes table
 func (r *IncomesRepository) UpdateByIdIncomes(id string, item model.Income) (model.Income, error) {
+	oldItem, err := r.ViewByIdIncomes(id)
+	if err != nil {
+		return model.Income{}, fmt.Errorf("ERROR UpdateByIdIncomes | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -247,6 +259,10 @@ func (r *IncomesRepository) UpdateByIdIncomes(id string, item model.Income) (mod
 		return model.Income{}, fmt.Errorf("ERROR UpdateByIdIncomes | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "ref_incomes", updatedItem.IncomeID, AuditActionUpdate, "", oldItem, updatedItem, coalesceActor(updatedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Income{}, fmt.Errorf("ERROR UpdateByIdIncomes | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO UpdateByIdIncomes | id: %q | updated income: %+v\n", id, updatedItem)
 
 	return updatedItem, nil
@@ -256,6 +272,11 @@ func (r *IncomesRepository) UpdateByIdIncomes(id string, item model.Income) (mod
 /// Updated Date : 11.12.2026
 /// Updated Desc : Add DeleteByIdIncomes method to soft-delete Income by id in ref_incomes table
 func (r *IncomesRepository) DeleteByIdIncomes(id string, item model.Income) (model.Income, error) {
+	oldItem, err := r.ViewByIdIncomes(id)
+	if err != nil {
+		return model.Income{}, fmt.Errorf("ERROR DeleteByIdIncomes | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	updatedAt := item.UpdatedAt
 	if updatedAt == "" {
@@ -307,6 +328,10 @@ func (r *IncomesRepository) DeleteByIdIncomes(id string, item model.Income) (mod
 		return model.Income{}, fmt.Errorf("ERROR DeleteByIdIncomes | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "ref_incomes", deletedItem.IncomeID, AuditActionDelete, "", oldItem, deletedItem, coalesceActor(deletedItem.UpdatedBy, deletedItem.DeletedBy)); err != nil {
+		return model.Income{}, fmt.Errorf("ERROR DeleteByIdIncomes | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO DeleteByIdIncomes | id: %q | soft-deleted income: %+v\n", id, deletedItem)
 
 	return deletedItem, nil
@@ -316,6 +341,11 @@ func (r *IncomesRepository) DeleteByIdIncomes(id string, item model.Income) (mod
 /// Updated Date : 11.12.2026
 /// Updated Desc : Add AmendByIdIncomes method to amend Income by id in ref_incomes table
 func (r *IncomesRepository) AmendByIdIncomes(id string, item model.Income) (model.Income, error) {
+	oldItem, err := r.ViewByIdIncomes(id)
+	if err != nil {
+		return model.Income{}, fmt.Errorf("ERROR AmendByIdIncomes | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if item.UpdatedAt == "" {
 		item.UpdatedAt = now
@@ -351,6 +381,10 @@ func (r *IncomesRepository) AmendByIdIncomes(id string, item model.Income) (mode
 	amendedItem, err := r.ViewByIdIncomes(id)
 	if err != nil {
 		return model.Income{}, fmt.Errorf("ERROR AmendByIdIncomes | id: %q | fetch err: %w", id, err)
+	}
+
+	if err := insertAuditTrail(r.db, "ref_incomes", amendedItem.IncomeID, AuditActionAmend, "", oldItem, amendedItem, coalesceActor(amendedItem.UpdatedBy, item.UpdatedBy)); err != nil {
+		return model.Income{}, fmt.Errorf("ERROR AmendByIdIncomes | id: %q | audit err: %w", id, err)
 	}
 
 	fmt.Printf("INFO AmendByIdIncomes | id: %q | amended income: %+v\n", id, amendedItem)

@@ -3,6 +3,9 @@ package repository
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 08.12.2026
 /// Updated Desc : Update internal package import path from survei-bi to go-survey
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Add audit_logs trailing record insertion for Create, Update, Delete, and Amend in AuthRepository
 import (
 	"database/sql"
 	"fmt"
@@ -96,7 +99,7 @@ func (r *AuthRepository) ViewByIdAuthUsers(id string) (model.AuthUser, error) {
 		&user.IsDeleted,
 	)
 	if err != nil {
-		return model.AuthUser{}, fmt.Errorf("ERROR ViewByIdAuthUsers | id: %q | err: %v\n", id, err)
+		return model.AuthUser{}, fmt.Errorf("ERROR ViewByIdAuthUsers | id: %q | err: %w", id, err)
 	}
 
 	fmt.Printf("INFO ViewByIdAuthUsers | id: %q | found user: %+v\n", id, user)
@@ -218,6 +221,10 @@ func (r *AuthRepository) CreateAuthUsers(user model.AuthUser) (model.AuthUser, e
 		return model.AuthUser{}, fmt.Errorf("ERROR CreateAuthUsers | user_id: %d | err: %w", user.UserID, err)
 	}
 
+	if err := insertAuditTrail(r.db, "auth_users", user.UserID, AuditActionCreate, "", nil, user, coalesceActor(user.CreatedBy, user.UpdatedBy)); err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR CreateAuthUsers | user_id: %d | audit err: %w", user.UserID, err)
+	}
+
 	fmt.Printf("INFO CreateAuthUsers | inserted user: %+v\n", user)
 
 	return user, nil
@@ -227,6 +234,11 @@ func (r *AuthRepository) CreateAuthUsers(user model.AuthUser) (model.AuthUser, e
 /// Updated Date : 02.12.2026
 /// Updated Desc : Add UpdateByIdAuthUsers method to update AuthUser by id in auth_users table
 func (r *AuthRepository) UpdateByIdAuthUsers(id string, user model.AuthUser) (model.AuthUser, error) {
+	oldUser, err := r.ViewByIdAuthUsers(id)
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR UpdateByIdAuthUsers | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if user.UpdatedAt == "" {
 		user.UpdatedAt = now
@@ -266,6 +278,10 @@ func (r *AuthRepository) UpdateByIdAuthUsers(id string, user model.AuthUser) (mo
 		return model.AuthUser{}, fmt.Errorf("ERROR UpdateByIdAuthUsers | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "auth_users", updatedUser.UserID, AuditActionUpdate, "", oldUser, updatedUser, coalesceActor(updatedUser.UpdatedBy, user.UpdatedBy)); err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR UpdateByIdAuthUsers | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO UpdateByIdAuthUsers | id: %q | updated user: %+v\n", id, updatedUser)
 
 	return updatedUser, nil
@@ -278,6 +294,11 @@ func (r *AuthRepository) UpdateByIdAuthUsers(id string, user model.AuthUser) (mo
 /// Updated Date : 09.12.2026
 /// Updated Desc : Fetch soft-deleted row via getByIdIncludeDeleted so DeleteByIdAuthUsers returns the soft-deleted user
 func (r *AuthRepository) DeleteByIdAuthUsers(id string, user model.AuthUser) (model.AuthUser, error) {
+	oldUser, err := r.ViewByIdAuthUsers(id)
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR DeleteByIdAuthUsers | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	updatedAt := user.UpdatedAt
 	if updatedAt == "" {
@@ -329,6 +350,10 @@ func (r *AuthRepository) DeleteByIdAuthUsers(id string, user model.AuthUser) (mo
 		return model.AuthUser{}, fmt.Errorf("ERROR DeleteByIdAuthUsers | id: %q | fetch err: %w", id, err)
 	}
 
+	if err := insertAuditTrail(r.db, "auth_users", deletedUser.UserID, AuditActionDelete, "", oldUser, deletedUser, coalesceActor(deletedUser.UpdatedBy, deletedUser.DeletedBy)); err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR DeleteByIdAuthUsers | id: %q | audit err: %w", id, err)
+	}
+
 	fmt.Printf("INFO DeleteByIdAuthUsers | id: %q | soft-deleted user: %+v\n", id, deletedUser)
 
 	return deletedUser, nil
@@ -338,6 +363,11 @@ func (r *AuthRepository) DeleteByIdAuthUsers(id string, user model.AuthUser) (mo
 /// Updated Date : 09.12.2026
 /// Updated Desc : Add AmendByIdAuthUsers method to amend AuthUser by id in auth_users table
 func (r *AuthRepository) AmendByIdAuthUsers(id string, user model.AuthUser) (model.AuthUser, error) {
+	oldUser, err := r.ViewByIdAuthUsers(id)
+	if err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR AmendByIdAuthUsers | id: %q | err: %w", id, err)
+	}
+
 	now := time.Now().UTC().Format("2006-01-02 15:04:05")
 	if user.UpdatedAt == "" {
 		user.UpdatedAt = now
@@ -375,6 +405,10 @@ func (r *AuthRepository) AmendByIdAuthUsers(id string, user model.AuthUser) (mod
 	amendedUser, err := r.ViewByIdAuthUsers(id)
 	if err != nil {
 		return model.AuthUser{}, fmt.Errorf("ERROR AmendByIdAuthUsers | id: %q | fetch err: %w", id, err)
+	}
+
+	if err := insertAuditTrail(r.db, "auth_users", amendedUser.UserID, AuditActionAmend, "", oldUser, amendedUser, coalesceActor(amendedUser.UpdatedBy, user.UpdatedBy)); err != nil {
+		return model.AuthUser{}, fmt.Errorf("ERROR AmendByIdAuthUsers | id: %q | audit err: %w", id, err)
 	}
 
 	fmt.Printf("INFO AmendByIdAuthUsers | id: %q | updated user: %+v\n", id, amendedUser)

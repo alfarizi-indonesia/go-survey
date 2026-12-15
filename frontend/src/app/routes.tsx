@@ -7,9 +7,13 @@
 /// Updated By : alfarizi.indonesia@gmail.com
 /// Updated Date : 11.12.2026
 /// Updated Desc : Register all 10 OLAP routes under /olap/* for dim_*, fact_*, and cube_* screens
+/// Updated By : alfarizi.indonesia@gmail.com
+/// Updated Date : 15.12.2026
+/// Updated Desc : Register /audit-logs route for read-only OLTP audit_logs page
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AnalyticsPage } from '@/features/analytics/pages/AnalyticsPage';
+import { AuditLogsPage } from '@/features/audit-logs/pages/AuditLogsPage';
 import { AuthUsersPage } from '@/features/auth/pages/AuthUsersPage';
 import { CommoditiesPage } from '@/features/commodities/pages/CommoditiesPage';
 import { CubeCommodityPricesPage } from '@/features/cube-commodity-prices/pages/CubeCommodityPricesPage';
@@ -37,6 +41,7 @@ export function AppRoutes() {
       <Route element={<AppLayout />}>
         <Route path="/" element={<Navigate to="/analytics" replace />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
+        <Route path="/audit-logs" element={<AuditLogsPage />} />
         <Route path="/auth" element={<AuthUsersPage />} />
         <Route path="/commodities" element={<CommoditiesPage />} />
         <Route path="/educations" element={<EducationsPage />} />
